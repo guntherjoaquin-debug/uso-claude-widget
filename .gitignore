@@ -2,6 +2,7 @@
 config.json
 widget.log
 ultima-respuesta.json
+calibracion.json
 
 # Los accesos directos guardan rutas absolutas; cada uno crea el suyo desde el menú
 *.lnk
