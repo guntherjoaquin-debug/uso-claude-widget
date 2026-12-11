@@ -53,7 +53,7 @@ $Config = [ordered]@{
     compacto         = $false
     mostrarRestante  = $true
     siempreVisible   = $true
-    intervaloSegundos = 60
+    intervaloSegundos = 180
     opacidad         = 0.96
 }
 if (Test-Path $ConfigPath) {
@@ -372,8 +372,7 @@ function Set-LoginNeeded {
 function Set-Data($obj) {
     $script:Windows = ConvertTo-Windows $obj
     $script:LastOk = [datetime]::Now
-    # tras un "esperá" de Anthropic vuelvo al ritmo normal de a poco, no de golpe
-    $script:Backoff = [math]::Max(1, $script:Backoff * 0.9)
+    $script:BlockedWait = 0
     Clear-Problem
     if ($Demo) {
         $status.Text = 'MODO DEMO: números de ejemplo, no es tu uso real.'
@@ -386,16 +385,15 @@ function Set-Data($obj) {
 $Http = [System.Net.Http.HttpClient]::new()
 $Http.Timeout = [TimeSpan]::FromSeconds(25)
 $script:Pending = $null
-$script:Backoff = 1
+$script:BlockedWait = 0      # segundos de espera tras el último "demasiadas consultas" (0 = sin freno)
 $script:NextUpdate = [datetime]::MinValue
 $script:LastAttempt = [datetime]::MinValue
 $script:LastRender = [datetime]::Now
 
-function Get-IntervalSeconds { [math]::Max(20, [double]$Config.intervaloSegundos) }
-function Format-Wait([double]$seconds) {
-    if ($seconds -lt 90) { return "$([int][math]::Ceiling($seconds)) s" }
-    return "$([int][math]::Ceiling($seconds / 60)) min"
-}
+# Anthropic limita cuántas veces se puede consultar el uso: a una consulta cada 30 s corta a los
+# ~10 minutos y deja de responder por un buen rato. Por eso el mínimo es de 2 minutos.
+$MinIntervalSeconds = 120
+function Get-IntervalSeconds { [math]::Max($MinIntervalSeconds, [double]$Config.intervaloSegundos) }
 
 function Start-Fetch([string]$token, [bool]$retried) {
     $req = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Get, $UsageUrl)
@@ -416,7 +414,7 @@ function Start-Refresh($creds) {
 function Start-Update {
     if ($script:Pending) { return }
     $script:LastAttempt = [datetime]::Now
-    $script:NextUpdate = [datetime]::Now.AddSeconds((Get-IntervalSeconds) * $script:Backoff)
+    $script:NextUpdate = [datetime]::Now.AddSeconds((Get-IntervalSeconds))
     if ($Demo) { Set-Data (Get-DemoData); return }
 
     $c = Read-Creds
@@ -487,15 +485,18 @@ function Invoke-Pump {
             }
         }
         429 {
-            $script:Backoff = [math]::Min($script:Backoff * 2, 8)
-            $wait = (Get-IntervalSeconds) * $script:Backoff
-            if ($retryAfter -and $retryAfter.Delta) { $wait = [math]::Max($wait, $retryAfter.Delta.Value.TotalSeconds) }
+            # Insistir mientras dura el freno solo lo alarga: espero 5, 10 y hasta 15 minutos,
+            # o lo que indique Anthropic si pide más.
+            $script:BlockedWait = [math]::Min([math]::Max(300, $script:BlockedWait * 2), 900)
+            $wait = $script:BlockedWait
+            $asked = $null
+            # (PowerShell ya entrega Delta y Date sin el envoltorio Nullable: no llevan .Value)
+            if ($retryAfter -and $null -ne $retryAfter.Delta) { $asked = $retryAfter.Delta.TotalSeconds }
+            elseif ($retryAfter -and $null -ne $retryAfter.Date) { $asked = ($retryAfter.Date - [DateTimeOffset]::Now).TotalSeconds }
+            if ($asked -and $asked -gt $wait) { $wait = [math]::Min($asked, 3600) }
             $script:NextUpdate = [datetime]::Now.AddSeconds($wait)
-            Write-Log "uso: HTTP 429, espero $([int]$wait) s"
-            # si el dato es reciente no molesto con el aviso: solo bajo el ritmo
-            if (-not $script:LastOk -or ([datetime]::Now - $script:LastOk).TotalMinutes -ge 5) {
-                Set-Problem "Anthropic pidió esperar. Reintento en $(Format-Wait $wait)."
-            }
+            Write-Log "uso: HTTP 429 (Retry-After: $(if ($null -ne $asked) { "$([int]$asked) s" } else { 'no vino' })), espero $([int]$wait) s"
+            Set-Problem "Anthropic limitó las consultas. Reintento a las $($script:NextUpdate.ToString('HH:mm'))."
         }
         default {
             Write-Log "uso: HTTP $code"
@@ -512,7 +513,7 @@ $timer.Add_Tick({
         $now = [datetime]::Now
         if (-not $script:Pending) {
             $due = $now -ge $script:NextUpdate
-            if (-not $due -and $script:Windows -and ($now - $script:LastAttempt).TotalSeconds -gt 90) {
+            if (-not $due -and $script:Windows -and $script:BlockedWait -eq 0 -and ($now - $script:LastAttempt).TotalSeconds -gt 90) {
                 # una ventana acaba de reiniciarse: pido los números nuevos
                 $passed = $script:Windows | Where-Object { $_.ResetsAt -and $_.ResetsAt -lt [DateTimeOffset]::Now }
                 if ($passed) { $due = $true }
@@ -545,7 +546,7 @@ function Add-MenuItem([string]$text, [scriptblock]$onClick, [bool]$checkable = $
 [void](Add-MenuItem 'Actualizar ahora' { Start-Update })
 $miEvery = [System.Windows.Controls.MenuItem]::new()
 $miEvery.Header = 'Actualizar cada'
-foreach ($opt in @(@(30, '30 segundos'), @(60, '1 minuto'), @(120, '2 minutos'), @(300, '5 minutos'))) {
+foreach ($opt in @(@(120, '2 minutos'), @(180, '3 minutos'), @(300, '5 minutos'), @(600, '10 minutos'))) {
     $it = [System.Windows.Controls.MenuItem]::new()
     $it.Header = $opt[1]
     $it.Tag = [int]$opt[0]
@@ -556,7 +557,7 @@ foreach ($opt in @(@(30, '30 segundos'), @(60, '1 minuto'), @(120, '2 minutos'),
         $Config.intervaloSegundos = [int]$s.Tag
         Save-Config
         foreach ($o in $miEvery.Items) { $o.IsChecked = ([int]$o.Tag -eq [int]$s.Tag) }
-        $script:NextUpdate = $script:LastAttempt.AddSeconds((Get-IntervalSeconds) * $script:Backoff)
+        if ($script:BlockedWait -eq 0) { $script:NextUpdate = $script:LastAttempt.AddSeconds((Get-IntervalSeconds)) }
     })
     [void]$miEvery.Items.Add($it)
 }

@@ -7,7 +7,7 @@ Configuración → Uso cada vez.
 - Barra, porcentaje y hora de reinicio de cada límite.
 - Verde, amarillo (60 % usado) o rojo (85 % usado).
 - Modo compacto de una sola línea (doble clic).
-- Se actualiza solo cada minuto (configurable entre 30 segundos y 5 minutos).
+- Se actualiza solo cada 3 minutos (configurable entre 2 y 10 minutos).
 
 > **Proyecto personal, no oficial.** No es un producto de Anthropic ni está afiliado a Anthropic.
 > «Claude» es una marca de Anthropic. Usa un servicio interno no documentado, así que puede dejar
@@ -83,8 +83,9 @@ diagnosticar). Ninguno se sube al repositorio.
 ## Si algo no anda
 
 - **«Falta iniciar sesión en Claude Code»**: ejecutá `claude auth login`, o usá la opción del menú.
-- **La hora de «act.» se queda atrás**: Anthropic está pidiendo esperar; subí el intervalo a 1 o 2
-  minutos desde el menú.
+- **«Anthropic limitó las consultas»**: el servicio corta si se lo consulta muy seguido (a una
+  consulta cada 30 segundos cortó a los 10 minutos). El widget espera solo y reintenta a la hora
+  que indica; si pasa seguido, subí el intervalo desde el menú. Por eso el mínimo es de 2 minutos.
 - **No aparece nada**: revisá `widget.log` en la carpeta.
 
 ## Licencia
