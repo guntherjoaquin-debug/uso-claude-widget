@@ -1,0 +1,7 @@
+# Datos propios de cada equipo: no se suben
+config.json
+widget.log
+ultima-respuesta.json
+
+# Los accesos directos guardan rutas absolutas; cada uno crea el suyo desde el menú
+*.lnk

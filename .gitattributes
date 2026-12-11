@@ -1,0 +1,4 @@
+# Los .cmd necesitan finales de línea de Windows aunque se baje el ZIP
+*.cmd text eol=crlf
+*.ps1 text
+*.ico binary
