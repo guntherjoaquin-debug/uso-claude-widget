@@ -9,7 +9,10 @@ Configuración → Uso cada vez.
 - Modo compacto de una sola línea (doble clic).
 - Se actualiza solo cada minuto (configurable entre 30 segundos y 5 minutos).
 
-No es un producto oficial de Anthropic ni está afiliado a Anthropic.
+> **Proyecto personal, no oficial.** No es un producto de Anthropic ni está afiliado a Anthropic.
+> «Claude» es una marca de Anthropic. Usa un servicio interno no documentado, así que puede dejar
+> de funcionar en cualquier momento; usalo bajo tu propia responsabilidad y respetando los términos
+> de tu plan.
 
 ## Requisitos
 
@@ -83,3 +86,7 @@ diagnosticar). Ninguno se sube al repositorio.
 - **La hora de «act.» se queda atrás**: Anthropic está pidiendo esperar; subí el intervalo a 1 o 2
   minutos desde el menú.
 - **No aparece nada**: revisá `widget.log` en la carpeta.
+
+## Licencia
+
+[MIT](LICENSE): se puede usar, copiar y modificar libremente, sin garantía de ningún tipo.
