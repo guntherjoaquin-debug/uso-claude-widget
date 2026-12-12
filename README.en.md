@@ -218,8 +218,8 @@ do not contact Anthropic:
 
 ## Author
 
-Made by [guntherjoaquin-debug](https://github.com/guntherjoaquin-debug), with help from Claude Code.
-If you find it useful, a star helps others find it. Bugs and ideas go in an
+Made by [guntherjoaquin-debug](https://github.com/guntherjoaquin-debug). If you find it useful, a
+star helps others find it. Bugs and ideas go in an
 [issue](https://github.com/guntherjoaquin-debug/uso-claude-widget/issues).
 
 ## License

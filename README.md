@@ -215,8 +215,8 @@ consultan a Anthropic:
 
 ## Autor
 
-Hecho por [guntherjoaquin-debug](https://github.com/guntherjoaquin-debug), con ayuda de Claude Code.
-Si te resulta útil, una estrella ayuda a que otros lo encuentren. Los errores y las ideas van en un
+Hecho por [guntherjoaquin-debug](https://github.com/guntherjoaquin-debug). Si te resulta útil, una
+estrella ayuda a que otros lo encuentren. Los errores y las ideas van en un
 [issue](https://github.com/guntherjoaquin-debug/uso-claude-widget/issues).
 
 ## Licencia
