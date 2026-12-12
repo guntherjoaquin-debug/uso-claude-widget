@@ -2,3 +2,5 @@
 *.cmd text eol=crlf
 *.ps1 text
 *.ico binary
+*.png binary
+*.gif binary

@@ -620,15 +620,20 @@ function Test-SessionActive {
     return ((Get-LocalCost $since $null $null) -gt 0)
 }
 
-function Get-DemoData {
+# Números de ejemplo. $extra simula uso adicional (lo usa la captura para el README).
+function Get-DemoData([double]$extra = 0) {
     $now = [DateTimeOffset]::UtcNow
     $week = $now.AddHours(58).ToString('o')
     $fable = [pscustomobject]@{ model = [pscustomobject]@{ id = $null; display_name = 'Fable' }; surface = $null }
+    $limit = {
+        param([string]$kind, [string]$group, [double]$precise, [string]$resets, $scope)
+        [pscustomobject]@{ kind = $kind; group = $group; percent = [int][math]::Ceiling($precise); percent_precise = [math]::Round($precise, 1); resets_at = $resets; scope = $scope }
+    }
     [pscustomobject]@{
         limits      = @(
-            [pscustomobject]@{ kind = 'session'; group = 'session'; percent = 25; resets_at = $now.AddMinutes(97).ToString('o'); scope = $null }
-            [pscustomobject]@{ kind = 'weekly_all'; group = 'weekly'; percent = 68; resets_at = $week; scope = $null }
-            [pscustomobject]@{ kind = 'weekly_scoped'; group = 'weekly'; percent = 91; resets_at = $week; scope = $fable }
+            (& $limit 'session' 'session' (24.6 + $extra) $now.AddMinutes(97).ToString('o') $null)
+            (& $limit 'weekly_all' 'weekly' (67.8 + 0.05 * $extra) $week $null)
+            (& $limit 'weekly_scoped' 'weekly' (90.4 + 0.07 * $extra) $week $fable)
         )
         extra_usage = [pscustomobject]@{ is_enabled = $false }
     }
@@ -1364,6 +1369,31 @@ if ($Captura) {
             $opened = [bool]($script:AboutWin -and $script:AboutWin.IsVisible)
             if ($script:AboutWin) { $script:AboutWin.Close() }
             if (-not $opened -or $script:AboutWin) { Write-Log 'captura: la ventana «Acerca de» no abrió o no cerró bien' }
+            # Imágenes para el README: sin el aviso de demo, y una secuencia que muestra el valor
+            # calculado subiendo mientras "Claude Code responde" hasta que llega la lectura exacta.
+            $doc = { param([string]$name) $status.Visibility = 'Collapsed'; Update-View; Save-Snapshot ($Captura -replace '\.png$', "-doc-$name.png") }
+            $Config.compacto = $false; $Config.mostrarRestante = $false; $Config.decimales = $true
+            $Config.intervaloSegundos = 180; $Config.sondaSegundos = 30
+            $script:Msgs = @{}; $script:Est = @{}
+            $script:Calib = @{ five_hour = @{ sumU = 1.9; sumX = 1.0; n = 5 } }
+            Clear-Problem
+            Set-Data (Get-DemoData)
+            & $doc 'cuadro-00'
+            foreach ($i in 1..6) {
+                Start-Sleep -Milliseconds 5
+                $script:Msgs["doc$i"] = @{ X = 0.24; Model = 'claude-fable-5-2'; Ts = [DateTimeOffset]::Now }
+                Start-Sleep -Milliseconds 5
+                & $doc ('cuadro-{0:00}' -f $i)
+            }
+            & $doc 'normal'
+            $Config.compacto = $true
+            & $doc 'compacto'
+            $Config.compacto = $false
+            Start-Sleep -Milliseconds 20
+            Set-Data (Get-DemoData 2.8)
+            & $doc 'cuadro-07'
+            foreach ($key in 'seven_day', 'weekly_scoped:Fable') { $script:Calib[$key] = @{ sumU = 0.3; sumX = 1.0; n = 5 } }
+            Save-AboutSnapshot ($Captura -replace '\.png$', '-doc-acerca.png')
         } catch { Write-Log "captura: $($_.Exception.Message)" }
         $window.Close()
     })
