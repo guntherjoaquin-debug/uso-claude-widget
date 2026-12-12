@@ -111,10 +111,10 @@ consultar seguido, y el contador va atrasado. El widget combina tres fuentes:
 
 ```mermaid
 flowchart LR
-    A["Consulta de uso<br/>cada 3 min<br/>valor exacto de todos los límites"] --> E
-    B["Sonda con Claude Code<br/>cada 30 s<br/>toda la cuenta, al entero"] --> E
-    C["Registros locales de Claude Code<br/>cada 5 s<br/>lo que Anthropic todavía no contó"] --> E
-    E(["Estimador<br/>suma lo local y acota con cada lectura"]) --> W["Widget"]
+    A["Consulta de uso<br/>cada 3 min"] -- "valor exacto" --> E
+    B["Sonda<br/>cada 30 s"] -- "toda la cuenta" --> E
+    C["Uso local<br/>cada 5 s"] -- "lo aún no contado" --> E
+    E(["Estimador"]) --> W["Widget"]
 ```
 
 1. **Consulta de uso**, cada 3 minutos. Es el mismo servicio que usa el comando `/usage` de Claude

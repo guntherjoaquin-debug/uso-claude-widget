@@ -112,10 +112,10 @@ does not allow frequent requests, and the counter runs behind. The widget combin
 
 ```mermaid
 flowchart LR
-    A["Usage request<br/>every 3 min<br/>exact value of every limit"] --> E
-    B["Probe through Claude Code<br/>every 30 s<br/>whole account, whole numbers"] --> E
-    C["Local Claude Code logs<br/>every 5 s<br/>what Anthropic has not counted yet"] --> E
-    E(["Estimator<br/>adds local usage and bounds it with each reading"]) --> W["Widget"]
+    A["Usage request<br/>every 3 min"] -- "exact value" --> E
+    B["Probe<br/>every 30 s"] -- "whole account" --> E
+    C["Local usage<br/>every 5 s"] -- "not counted yet" --> E
+    E(["Estimator"]) --> W["Widget"]
 ```
 
 1. **Usage request**, every 3 minutes. It is the same service the `/usage` command in Claude Code
